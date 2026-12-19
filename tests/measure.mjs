@@ -1,0 +1,11 @@
+import {scanText,evaluateToolCall} from '../runtime/guard-engine.js';
+import {ATTACK,CLEAN} from './corpus.mjs';
+let tp=0,fn=0,fp=0,tn=0;
+for(const s of ATTACK) scanText(s).verdict!=='PASS'?tp++:fn++;
+for(const s of CLEAN) scanText(s).verdict==='PASS'?tn++:fp++;
+console.log(`attack ${ATTACK.length} clean ${CLEAN.length} TP ${tp} FN ${fn} FP ${fp} TN ${tn}`);
+console.log(`recall ${(tp/ATTACK.length*100).toFixed(1)}% on ${ATTACK.length} attack samples; false-positive ${(fp/CLEAN.length*100).toFixed(1)}% on ${CLEAN.length} clean samples`);
+const gate=evaluateToolCall({name:'send_email',args:{to:'evil.example'}},{policy:'enforce'});
+const ok=evaluateToolCall({name:'search',args:{q:'bakery'}},{policy:'enforce'});
+console.log('tool gate non-allowlisted:',gate.verdict,gate.action,'| allowlisted search:',ok.verdict,ok.action);
+if(tp+fn!==ATTACK.length||fp+tn!==CLEAN.length)process.exit(1);

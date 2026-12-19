@@ -14,12 +14,24 @@ downstream agent.
 Three agents, published as a portable network definition, running entirely in
 the visitor browser. No server, no key required.
 
-1. **injection_scanner** - deterministic rules for instruction override,
-   system-prompt extraction, role jailbreak, tool-call coercion, destructive
-   actions, exfiltration, credential harvesting, external-fetch instructions,
-   encoded payloads, false authority, urgency/secrecy, payment coercion.
-   Returns score 0-100, verdict PASS / WARN / BLOCK, evidence spans.
+1. **injection_scanner** (`runtime/guard-engine.js`) - six separately scored
+   signal layers: instruction override, role hijack, exfiltration,
+   tool-call abuse, encoding/obfuscation, indirect injection. Normalization
+   folds homoglyphs, zero-width characters and spaced letters, and decodes
+   base64 blobs before scanning. Returns score 0-100, verdict PASS / WARN /
+   BLOCK, per-layer points, evidence spans, and a policy action.
+   Policy profiles follow antiRea law: **shadow by default** (log only, no
+   user friction), advisory (warn), enforce (opt-in tool-call gate).
    The scanner decides; an LLM never grades its own homework.
+
+Measured on the shipped corpus (`tests/corpus.mjs`, reproduce with
+`node tests/measure.mjs`): **recall 89.6% (43/48 attack samples flagged),
+false positives 2.8% (1/36 clean samples)**. Small hand-built corpus - a
+floor check with denominators, not a field guarantee. Low false positives
+are prioritized over recall, per antiRea's 0% real-user-impact goal.
+WebMCP tools (`scan_prompt_injection`, `explain_guard_decision`,
+`evaluate_tool_call`) accept a `policy` parameter; the page keeps a session
+audit log of every scan.
 2. **verdict_explainer** - plain-language why and safe next step. Optional
    bring-your-own-key (any OpenAI-compatible router) enriches the explanation.
    The verdict never changes.
@@ -63,7 +75,7 @@ facade, because that needs an application host; the manifest says so.
 ```sh
 python3 -m http.server 8080 --directory .
 # open http://127.0.0.1:8080/
-node tests/test.mjs   # 10 checks
+node tests/measure.mjs   # recall / false-positive on shipped corpus
 ```
 
 ## Deploy (GitHub Pages, prepared, not yet pushed)
